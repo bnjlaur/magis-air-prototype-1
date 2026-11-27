@@ -1,0 +1,32 @@
+h2 {
+    font-size: 58px;
+}
+
+body {
+    font-family: 'Times New Roman', Times, serif;
+    margin: 40px;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-top: 20px;
+    border-radius: 20px;
+}
+
+th, td {
+    border: 1px solid #ccc;
+    padding: 10px;
+    text-align: left;
+}
+
+th {
+    background-color: #003366;
+    color: white;
+}
+
+input, button {
+    padding: 8px;
+    font-size: 14px;
+    margin-right: 8px;
+}

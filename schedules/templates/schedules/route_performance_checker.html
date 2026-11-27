@@ -1,0 +1,45 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Magis Air - Route Performance Checker</title>
+    <link rel="stylesheet" href="{% static 'css/general.css' %}">
+</head>
+<body>
+    <h2>Magis Air - Route Performance Checker</h2>
+    <form method="POST">
+        {% csrf_token %}
+        <label>Route ID:</label>
+        <input type="text" name="route_id" value="{{ route_filter }}" placeholder="route id">
+        <label>Origin City:</label>
+        <input type="text" name="origin_city" value="{{ origin_filter }}" placeholder="origin city name">
+        <label>Destination City:</label>
+        <input type="text" name="dest_city" value="{{ dest_filter }}" placeholder="destination city name">
+        <button type="submit">Check Route Performance</button>
+        <a href="/route_performance_checker"><button type="button">Reset</button></a>
+    </form>
+
+    <table>
+        <tr>
+            <th>Route ID</th>
+            <th>Origin City</th>
+            <th>Destination City</th>
+            <th>Total Passengers Booked</th>
+            <th>Total Revenue</th>
+        </tr>
+        {% for row in routes %}
+        <tr>
+            <td>{{ row.0 }}</td>
+            <td>{{ row.1 }}</td>
+            <td>{{ row.2 }}</td>
+            <td>{{ row.3 }}</td>
+            <td>{{ row.4 }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <a href="/"><button type="button">Home</button></a>
+    <a href="schedule_checker"><button type="button">Check Schedules</button></a>
+</body>
+</html>

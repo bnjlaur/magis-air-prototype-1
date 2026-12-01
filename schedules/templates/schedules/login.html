@@ -1,0 +1,20 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Magis Air - Staff Login</title>
+    <link rel="stylesheet" href="{% static 'css/general.css' %}">
+</head>
+<body>
+    <h2>Magis Air - Staff Login</h2>
+    <p>Please log in with an authorized Airline Staff account to access restricted pages.</p>
+
+    <form method="POST">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Log In</button>
+        <a href="/"><button type="button">Back to Home</button></a>
+    </form>
+</body>
+</html>

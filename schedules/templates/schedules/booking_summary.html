@@ -1,0 +1,52 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Magis Air - Booking Reservation Summary</title>
+    <link rel="stylesheet" href="{% static 'css/general.css' %}">
+</head>
+<body>
+    <h2>Magis Air - Booking Reservation Summary</h2>
+    <form method="POST">
+        {% csrf_token %}
+        <label>Booking ID:</label>
+        <input type="text" name="booking_id" value="{{ booking_filter }}" placeholder="booking id (e.g., BK-1001)">
+        <label>Passenger Name:</label>
+        <input type="text" name="passenger_name" value="{{ passenger_filter }}" placeholder="passenger name">
+        <button type="submit">Check Booking Summary</button>
+        <a href="/booking_summary"><button type="button">Reset</button></a>
+    </form>
+
+    <table>
+        <tr>
+            <th>Booking ID</th>
+            <th>Booking Date & Time</th>
+            <th>Passenger ID</th>
+            <th>Passenger Name</th>
+            <th>Membership</th>
+            <th>Total Flight Fare</th>
+            <th>Total Add-on Items</th>
+            <th>Total Booking Cost</th>
+        </tr>
+        {% for row in bookings %}
+        <tr>
+            <td>{{ row.0 }}</td>
+            <td>{{ row.1 }}</td>
+            <td>{{ row.2 }}</td>
+            <td>{{ row.3 }}</td>
+            <td>{{ row.4 }}</td>
+            <td>{{ row.5 }}</td>
+            <td>{{ row.6 }}</td>
+            <td><strong>{{ row.7 }}</strong></td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <a href="/"><button type="button">Home</button></a>
+    <a href="schedule_checker"><button type="button">Check Schedules</button></a>
+    {% if request.user.is_staff %}
+        <a href="route_performance_checker"><button type="button">Check Route Performance</button></a>
+    {% endif %}
+</body>
+</html>

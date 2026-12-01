@@ -122,7 +122,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
-STATICFILES_DIRS = [BASE_DIR / 'static']  # tells django to look inside your outer static folder for css files
+STATICFILES_DIRS = [BASE_DIR / 'static']
 
 
 # Email

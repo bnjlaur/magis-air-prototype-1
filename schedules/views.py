@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from django.db import connection
+from django.db import connection, transaction, IntegrityError
 from django.contrib.auth.decorators import user_passes_test
 
 
@@ -216,4 +216,229 @@ def booking_summary(request):
         "bookings": bookings,
         "booking_filter": booking_filter,
         "passenger_filter": passenger_filter,
+    })
+
+def book_flight(request):
+    success_msg = ""
+    error_msg = ""
+
+    with connection.cursor() as cursor:
+        if request.method == "POST":
+            booking_id = request.POST.get("booking_id", "").strip()
+            passenger_id = request.POST.get("passenger_id", "").strip()
+            schedule_id = request.POST.get("schedule_id", "").strip()
+            fare = request.POST.get("fare", "").strip()
+
+            try:
+                fare_val = float(fare)
+                if fare_val < 0:
+                    raise ValueError("Fare cannot be negative.")
+
+                with transaction.atomic():
+                    cursor.execute(
+                        """
+                        INSERT INTO bookings (bookingid, passengerid)
+                        VALUES (%s, %s);
+                        """,
+                        [booking_id, passenger_id],
+                    )
+                    cursor.execute(
+                        """
+                        INSERT INTO booked_flights (bookingid, scheduleid, fare)
+                        VALUES (%s, %s, %s);
+                        """,
+                        [booking_id, schedule_id, fare_val],
+                    )
+                success_msg = f"Successfully booked flight! Booking ID: {booking_id}"
+            except IntegrityError:
+                error_msg = f"Booking ID '{booking_id}' already exists or the selected passenger/schedule is invalid."
+            except ValueError:
+                error_msg = "Please enter a valid fare amount (0 or higher)."
+
+        cursor.execute("""
+            SELECT COALESCE(MAX(CAST(SUBSTRING(bookingid FROM 4) AS INTEGER)), 1000) + 1
+            FROM bookings
+            WHERE bookingid ~ '^BK-[0-9]+$';
+        """)
+        next_num = cursor.fetchone()[0]
+        suggested_booking_id = f"BK-{next_num}"
+
+        cursor.execute("""
+            SELECT p.passengerid, i.firstname, i.lastname, COALESCE(p.membership, 'Standard')
+            FROM passengers p
+            JOIN individuals i ON p.passengerid = i.individualid
+            ORDER BY i.lastname, i.firstname;
+        """)
+        passengers = cursor.fetchall()
+
+        cursor.execute("""
+            SELECT s.scheduleid, f.flightno, c1.cityname, c2.cityname, s.departuredatetime
+            FROM schedules s
+            JOIN flights f ON s.flightid = f.flightid
+            JOIN routes r ON f.routeid = r.routeid
+            JOIN cities c1 ON r.origincityid = c1.cityid
+            JOIN cities c2 ON r.destinationcityid = c2.cityid
+            ORDER BY s.departuredatetime;
+        """)
+        schedules = cursor.fetchall()
+
+        cursor.execute("""
+            SELECT b.bookingid, i.firstname || ' ' || i.lastname AS passenger_name,
+                   f.flightno, c1.cityid || ' → ' || c2.cityid AS route,
+                   s.departuredatetime, bf.fare, b.bookingdatetime
+            FROM bookings b
+            JOIN passengers p ON b.passengerid = p.passengerid
+            JOIN individuals i ON p.passengerid = i.individualid
+            JOIN booked_flights bf ON b.bookingid = bf.bookingid
+            JOIN schedules s ON bf.scheduleid = s.scheduleid
+            JOIN flights f ON s.flightid = f.flightid
+            JOIN routes r ON f.routeid = r.routeid
+            JOIN cities c1 ON r.origincityid = c1.cityid
+            JOIN cities c2 ON r.destinationcityid = c2.cityid
+            ORDER BY b.bookingdatetime DESC;
+        """)
+        recent_bookings = cursor.fetchall()
+
+    return render(request, "schedules/book_flight.html", {
+        "suggested_booking_id": suggested_booking_id,
+        "passengers": passengers,
+        "schedules": schedules,
+        "recent_bookings": recent_bookings,
+        "success_msg": success_msg,
+        "error_msg": error_msg,
+    })
+
+
+def add_passenger(request):
+    success_msg = ""
+    error_msg = ""
+
+    with connection.cursor() as cursor:
+        if request.method == "POST":
+            individual_id = request.POST.get("individual_id", "").strip()
+            last_name = request.POST.get("last_name", "").strip()
+            first_name = request.POST.get("first_name", "").strip()
+            middle_initial = request.POST.get("middle_initial", "").strip() or None
+            birth_date = request.POST.get("birth_date", "").strip()
+            gender = request.POST.get("gender", "").strip() or None
+            miles = request.POST.get("frequent_flyer_miles", "0").strip()
+            membership = request.POST.get("membership", "").strip() or None
+
+            try:
+                miles_val = int(miles)
+                if miles_val < 0:
+                    raise ValueError("Frequent flyer miles cannot be negative.")
+
+                with transaction.atomic():
+                    cursor.execute(
+                        """
+                        INSERT INTO individuals (individualid, lastname, firstname, middleinitial, birthdate, gender, iscrew, ispassenger)
+                        VALUES (%s, %s, %s, %s, %s, %s, false, true);
+                        """,
+                        [individual_id, last_name, first_name, middle_initial, birth_date, gender],
+                    )
+                    cursor.execute(
+                        """
+                        INSERT INTO passengers (passengerid, frequentflyermiles, membership)
+                        VALUES (%s, %s, %s);
+                        """,
+                        [individual_id, miles_val, membership],
+                    )
+                success_msg = f"Successfully registered passenger {first_name} {last_name} ({individual_id})!"
+            except IntegrityError:
+                error_msg = f"Passenger ID '{individual_id}' is already registered. Please use a different ID."
+            except ValueError:
+                error_msg = "Please enter valid passenger details and ensure miles are 0 or higher."
+
+        cursor.execute("""
+            SELECT COALESCE(MAX(CAST(SUBSTRING(individualid FROM 5) AS INTEGER)), 0) + 1
+            FROM individuals
+            WHERE individualid ~ '^IND-[0-9]+$';
+        """)
+        next_num = cursor.fetchone()[0]
+        suggested_id = f"IND-{next_num:03d}"
+
+        cursor.execute("""
+            SELECT p.passengerid, i.lastname, i.firstname, COALESCE(i.middleinitial, ''),
+                   i.birthdate, COALESCE(i.gender, 'N/A'), p.frequentflyermiles, COALESCE(p.membership, 'None')
+            FROM passengers p
+            JOIN individuals i ON p.passengerid = i.individualid
+            ORDER BY p.passengerid;
+        """)
+        passengers = cursor.fetchall()
+
+    return render(request, "schedules/add_passenger.html", {
+        "suggested_id": suggested_id,
+        "passengers": passengers,
+        "success_msg": success_msg,
+        "error_msg": error_msg,
+    })
+
+
+@user_passes_test(is_airline_staff, login_url='/login')
+def add_schedule(request):
+    success_msg = ""
+    error_msg = ""
+
+    with connection.cursor() as cursor:
+        if request.method == "POST":
+            schedule_id = request.POST.get("schedule_id", "").strip()
+            flight_id = request.POST.get("flight_id", "").strip()
+            departure_dt = request.POST.get("departure_datetime", "").strip().replace("T", " ")
+            arrival_dt = request.POST.get("arrival_datetime", "").strip().replace("T", " ")
+
+            try:
+                if arrival_dt <= departure_dt:
+                    raise ValueError("Arrival date and time must be later than departure date and time.")
+
+                with transaction.atomic():
+                    cursor.execute(
+                        """
+                        INSERT INTO schedules (scheduleid, flightid, departuredatetime, arrivaldatetime)
+                        VALUES (%s, %s, %s, %s);
+                        """,
+                        [schedule_id, flight_id, departure_dt, arrival_dt],
+                    )
+                success_msg = f"Successfully added schedule {schedule_id}!"
+            except IntegrityError:
+                error_msg = f"Schedule ID '{schedule_id}' already exists or the selected flight is invalid."
+            except ValueError as e:
+                error_msg = str(e)
+
+        cursor.execute("""
+            SELECT COALESCE(MAX(CAST(SUBSTRING(scheduleid FROM 2) AS INTEGER)), 0) + 1
+            FROM schedules
+            WHERE scheduleid ~ '^S[0-9]+$';
+        """)
+        next_num = cursor.fetchone()[0]
+        suggested_schedule_id = f"S{next_num:02d}"
+
+        cursor.execute("""
+            SELECT f.flightid, f.flightno, c1.cityname, c2.cityname
+            FROM flights f
+            JOIN routes r ON f.routeid = r.routeid
+            JOIN cities c1 ON r.origincityid = c1.cityid
+            JOIN cities c2 ON r.destinationcityid = c2.cityid
+            ORDER BY f.flightno;
+        """)
+        flights = cursor.fetchall()
+
+        cursor.execute("""
+            SELECT s.scheduleid, f.flightno, c1.cityname, c2.cityname,
+                   s.departuredatetime, s.arrivaldatetime
+            FROM schedules s
+            JOIN flights f ON s.flightid = f.flightid
+            JOIN routes r ON f.routeid = r.routeid
+            JOIN cities c1 ON r.origincityid = c1.cityid
+            JOIN cities c2 ON r.destinationcityid = c2.cityid
+            ORDER BY s.departuredatetime;
+        """)
+        schedules = cursor.fetchall()
+
+    return render(request, "schedules/add_schedule.html", {
+        "suggested_schedule_id": suggested_schedule_id,
+        "flights": flights,
+        "schedules": schedules,
+        "success_msg": success_msg,
+        "error_msg": error_msg,
     })

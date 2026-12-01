@@ -1,0 +1,79 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Magis Air | Add Flight Schedule</title>
+    <link rel="stylesheet" href="{% static 'css/general.css' %}">
+</head>
+<body>
+    <h2>Magis Air - Add New Flight Schedule</h2>
+
+    {% if success_msg %}<p class="success">{{ success_msg }}</p>{% endif %}
+    {% if error_msg %}<p class="error">{{ error_msg }}</p>{% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="schedule_id">Schedule ID (max 10 chars):</label>
+            <input type="text" id="schedule_id" name="schedule_id" maxlength="10" value="{{ suggested_schedule_id }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="flight_id">Flight:</label>
+            <select id="flight_id" name="flight_id" required>
+                {% for f in flights %}
+                    <option value="{{ f.0 }}">{{ f.0 }} | {{ f.1 }} ({{ f.2 }} to {{ f.3 }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="departure_datetime">Departure Date & Time:</label>
+            <input type="datetime-local" id="departure_datetime" name="departure_datetime" required>
+        </div>
+
+        <div class="form-group">
+            <label for="arrival_datetime">Arrival Date & Time:</label>
+            <input type="datetime-local" id="arrival_datetime" name="arrival_datetime" required>
+        </div>
+
+        <button type="submit">Add Schedule</button>
+    </form>
+
+    <h3>Existing Flight Schedules</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Schedule ID</th>
+                <th>Flight No.</th>
+                <th>Origin City</th>
+                <th>Destination City</th>
+                <th>Departure</th>
+                <th>Arrival</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in schedules %}
+            <tr>
+                <td>{{ s.0 }}</td>
+                <td>{{ s.1 }}</td>
+                <td>{{ s.2 }}</td>
+                <td>{{ s.3 }}</td>
+                <td>{{ s.4 }}</td>
+                <td>{{ s.5 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <br>
+    <a href="/"><button type="button">Home</button></a>
+    <a href="/schedule_checker"><button type="button">Check Schedules</button></a>
+    <a href="/booking_summary"><button type="button">Check Booking Summary</button></a>
+    <a href="/book_flight"><button type="button">Book Flight</button></a>
+    <a href="/add_passenger"><button type="button">Register Passenger</button></a>
+    {% if request.user.is_staff %}
+        <a href="/route_performance_checker"><button type="button">Check Route Performance (Staff Only)</button></a>
+    {% endif %}
+</body>
+</html>

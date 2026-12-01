@@ -43,10 +43,14 @@
         {% endfor %}
     </table>
 
+    <br>
     <a href="/"><button type="button">Home</button></a>
-    <a href="booking_summary"><button type="button">Check Booking Summary</button></a>
+    <a href="/booking_summary"><button type="button">Check Booking Summary</button></a>
+    <a href="/book_flight"><button type="button">Book Flight</button></a>
+    <a href="/add_passenger"><button type="button">Register Passenger</button></a>
     {% if request.user.is_staff %}
-        <a href="route_performance_checker"><button type="button">Check Route Performance</button></a>
+        <a href="/add_schedule"><button type="button">Add Flight Schedule (Staff Only)</button></a>
+        <a href="/route_performance_checker"><button type="button">Check Route Performance (Staff Only)</button></a>
     {% endif %}
 </body>
 </html>

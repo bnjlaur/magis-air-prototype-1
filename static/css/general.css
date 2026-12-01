@@ -25,9 +25,42 @@ th {
     color: white;
 }
 
-input, button {
+input, select, button {
     padding: 8px;
     font-size: 14px;
     margin-right: 8px;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+button {
+    cursor: pointer;
+}
+
+.form-group {
+    margin-bottom: 1rem;
+}
+
+.form-group label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 0.25rem;
+}
+
+.form-group input,
+.form-group select {
+    padding: 0.5rem;
+    width: 320px;
+    box-sizing: border-box;
+}
+
+.success {
+    color: green;
+    font-weight: bold;
+    margin-bottom: 1rem;
+}
+
+.error {
+    color: red;
+    font-weight: bold;
+    margin-bottom: 1rem;
 }
